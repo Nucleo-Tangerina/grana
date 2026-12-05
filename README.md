@@ -19,6 +19,11 @@ Licença **MIT** — pode usar, copiar e adaptar à vontade.
 - **Recebimentos por mês**: previsto × recebido, por fonte.
 - **Resumo do mês**: quanto cada fonte já comprometeu, já pagou e quanto sobrou — direto do banco.
 - **Contas fixas (recorrentes)**: regras que geram as contas do mês automaticamente (idempotente — rodar 2× não duplica).
+- **Logos das marcas e das fontes**: contas reconhecem a marca pelo título (TIM, Energisa, Magalu...), e cada fonte aceita **upload de logo próprio**.
+- **Dedução instantânea**: ao marcar pago, o valor deduz do saldo da fonte e do mês na hora (atualização otimista).
+- **Seletor de data nativo** do iPhone no vencimento.
+- **Perfil com foto e troca de senha**.
+- **Banco via Open Finance (opcional)**: saldo e últimas transações pelo conector gratuito MeuPluggy, só leitura.
 - **OCR de boleto (opcional)**: foto do boleto → Gemini extrai valor/vencimento/linha digitável pra você só confirmar.
 - **Admin web do Django** de brinde: gerencie tudo pelo PC.
 
@@ -83,6 +88,11 @@ docker compose run --rm web python manage.py seed --arquivo dados_pessoais.json 
 | `GET /api/month-summary/?month=` | Resumo por fonte (a pagar, pago, sobrou) |
 | `POST /api/ocr/boleto/` | Foto do boleto → dados extraídos (requer `GEMINI_API_KEY`) |
 | `GET /api/health/` | Healthcheck |
+| `GET/PATCH /api/profile/` | Perfil (nome, email, avatar) |
+| `POST /api/profile/change-password/` | Trocar senha |
+| `GET /api/bank/status/` | Status da conexão Pluggy |
+| `GET /api/bank/accounts/` | Contas e saldos via Open Finance |
+| `GET /api/bank/transactions/` | Últimas transações (só leitura) |
 
 ## 🚢 Deploy (GHCR + EasyPanel)
 
@@ -101,6 +111,7 @@ docker compose run --rm web python manage.py seed --arquivo dados_pessoais.json 
    | `POSTGRES_HOST/PORT/DB/USER/PASSWORD` | credenciais do app Postgres |
    | `DJANGO_SUPERUSER_USERNAME/EMAIL/PASSWORD` | usados pelo `seed` |
    | `GEMINI_API_KEY` | opcional (OCR) |
+   | `PLUGGY_CLIENT_ID/SECRET/ITEM_ID` | opcional (Open Finance) |
    | `CORS_ALLOWED_ORIGINS` | opcional, só para uso via navegador |
 
 5. **Domínio**: aponte um subdomínio pro EasyPanel e ative o SSL grátis (Let's Encrypt).
@@ -123,6 +134,21 @@ docker compose run --rm web python manage.py seed --arquivo dados_pessoais.json 
 Crie uma chave gratuita em [aistudio.google.com](https://aistudio.google.com) e defina
 `GEMINI_API_KEY` no ambiente. Sem chave, o app funciona normalmente — só o botão de
 fotografar boleto fica desativado. A chave fica **só no servidor**.
+
+## 🏦 Banco via Open Finance (opcional, grátis)
+
+O Grana lê saldo e transações das suas contas usando o **conector MeuPluggy** da Pluggy
+(gratuito, só leitura, até 5 conexões — ideal pra uso pessoal):
+
+1. Conecte seus bancos no app **Meu Pluggy** ([meu.pluggy.ai](https://meu.pluggy.ai)).
+2. No [Dashboard da Pluggy](https://dashboard.pluggy.ai), adicione o conector **MeuPluggy**
+   (Demo → Connect Account → MeuPluggy).
+3. Copie o **itemId** e o **Client ID / Client Secret** e coloque no `.env`:
+   `PLUGGY_CLIENT_ID`, `PLUGGY_CLIENT_SECRET`, `PLUGGY_ITEM_ID`.
+4. Reinicie o backend e abra a aba **Banco** no app.
+
+A autorização dura 1 ano (renove repetindo o passo 2). Credenciais ficam só no servidor.
+Guia oficial: [Personal use: read your own data with Meu Pluggy](https://docs.pluggy.ai/en/docs/guides/meu-pluggy-personal-use.md).
 
 ## 🧪 Testes
 

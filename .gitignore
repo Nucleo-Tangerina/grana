@@ -3,6 +3,7 @@ __pycache__/
 *.py[cod]
 backend/db.sqlite3
 backend/staticfiles/
+backend/media/
 backend/.env
 # Seus dados financeiros reais NUNCA sobem pro repo público
 backend/dados_pessoais.json

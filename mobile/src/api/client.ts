@@ -1,6 +1,33 @@
 import * as SecureStore from 'expo-secure-store';
+import { Platform } from 'react-native';
 
 const AUTH_KEY = 'grana.auth';
+
+// expo-secure-store é nativo (iOS/Android). No modo web (preview no navegador)
+// usamos localStorage com o mesmo formato de chave/valor.
+type WebStorage = { getItem(k: string): string | null; setItem(k: string, v: string): void; removeItem(k: string): void };
+const webLocalStorage = (globalThis as unknown as { localStorage?: WebStorage }).localStorage;
+
+async function storageGet(): Promise<string | null> {
+  if (Platform.OS === 'web') return webLocalStorage?.getItem(AUTH_KEY) ?? null;
+  return SecureStore.getItemAsync(AUTH_KEY);
+}
+
+async function storageSet(value: string): Promise<void> {
+  if (Platform.OS === 'web') {
+    webLocalStorage?.setItem(AUTH_KEY, value);
+    return;
+  }
+  await SecureStore.setItemAsync(AUTH_KEY, value);
+}
+
+async function storageClear(): Promise<void> {
+  if (Platform.OS === 'web') {
+    webLocalStorage?.removeItem(AUTH_KEY);
+    return;
+  }
+  await SecureStore.deleteItemAsync(AUTH_KEY);
+}
 
 /** URL base da API do backend Django (definida em `.env`). */
 const baseURL = process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:8000/api';
@@ -18,6 +45,8 @@ export interface IncomeSource {
   id: number;
   name: string;
   color: string;
+  logo: string | null;
+  logo_url: string | null;
   day_of_month: number | null;
   is_active: boolean;
 }
@@ -60,10 +89,74 @@ export interface RecurringRule {
   amount: string | null;
   due_day: number | null;
   source: number | null;
+  source_name: string | null;
   kind: BillKind;
+  kind_display: string;
   person: string | null;
   pix_key: string | null;
   is_active: boolean;
+}
+
+// ---------------------------------------------------------------------------
+// Open Finance (MeuPluggy — só leitura)
+// ---------------------------------------------------------------------------
+
+export interface BankAccount {
+  id: string;
+  name: string;
+  type: string;
+  subtype: string | null;
+  balance: number | null;
+  currency: string | null;
+}
+
+export interface BankTransaction {
+  id: string;
+  date: string;
+  description: string;
+  amount: number;
+  type: 'DEBIT' | 'CREDIT' | string;
+  category: string | null;
+  account_id: string;
+}
+
+export interface BankStatus {
+  configured: boolean;
+  item_status?: string;
+  consent_expires_at?: string | null;
+  error?: unknown;
+  detail?: string;
+}
+
+// ---------------------------------------------------------------------------
+// Resumo do mês (/month-summary/)
+// ---------------------------------------------------------------------------
+
+export interface MonthSummarySource {
+  id: number;
+  name: string;
+  color: string;
+  logo_url: string | null;
+  expected: string;
+  received: string;
+  committed: string;
+  paid: string;
+  remaining_after_committed: string;
+  remaining_after_paid: string;
+  committed_pct: number;
+}
+
+export interface MonthSummary {
+  month: string;
+  sources: MonthSummarySource[];
+  totals: {
+    expected: string;
+    committed: string;
+    paid: string;
+    unpaid: string;
+    paid_pct: number;
+    remaining_after_paid: string;
+  };
 }
 
 // ---------------------------------------------------------------------------
@@ -90,7 +183,7 @@ export class ApiError extends Error {
 /** Lê os tokens JWT guardados no secure-store (ou `null` se não houver). */
 export async function getAuth(): Promise<AuthTokens | null> {
   try {
-    const raw = await SecureStore.getItemAsync(AUTH_KEY);
+    const raw = await storageGet();
     return raw ? (JSON.parse(raw) as AuthTokens) : null;
   } catch {
     return null;
@@ -105,13 +198,13 @@ export async function login(username: string, password: string): Promise<AuthTok
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ username, password }),
   });
-  await SecureStore.setItemAsync(AUTH_KEY, JSON.stringify(tokens));
+  await storageSet(JSON.stringify(tokens));
   return tokens;
 }
 
 /** Limpa a sessão guardada. */
 export async function logout(): Promise<void> {
-  await SecureStore.deleteItemAsync(AUTH_KEY);
+  await storageClear();
 }
 
 // ---------------------------------------------------------------------------
@@ -154,7 +247,7 @@ export async function request<T>(path: string, options: RequestOptions = {}): Pr
   const { auth = true, ...init } = options;
 
   const headers = new Headers(init.headers);
-  if (init.body != null && !headers.has('Content-Type')) {
+  if (init.body != null && !(init.body instanceof FormData) && !headers.has('Content-Type')) {
     headers.set('Content-Type', 'application/json');
   }
   if (auth) {
@@ -176,4 +269,51 @@ export async function request<T>(path: string, options: RequestOptions = {}): Pr
 
   const text = await response.text();
   return (text ? JSON.parse(text) : undefined) as T;
+}
+
+/** Faz upload da logo de uma fonte (multipart) a partir de um asset do expo-image-picker. */
+export async function uploadSourceLogo(
+  id: number,
+  asset: { uri: string; name?: string; type?: string },
+): Promise<IncomeSource> {
+  const form = new FormData();
+  if (Platform.OS === 'web') {
+    const blob = await (await fetch(asset.uri)).blob();
+    form.append('logo', blob, asset.name ?? 'logo.png');
+  } else {
+    form.append('logo', {
+      uri: asset.uri,
+      name: asset.name ?? 'logo.png',
+      type: asset.type ?? 'image/png',
+    } as unknown as Blob);
+  }
+  return request<IncomeSource>(`/sources/${id}/`, { method: 'PATCH', body: form });
+}
+
+// ---------------------------------------------------------------------------
+// Perfil
+// ---------------------------------------------------------------------------
+
+export interface Profile {
+  username: string;
+  email: string;
+  first_name: string;
+  avatar: string | null;
+  avatar_url: string | null;
+}
+
+/** Upload da foto de perfil (campo "avatar", multipart). */
+export async function uploadAvatar(asset: { uri: string; name?: string; type?: string }): Promise<Profile> {
+  const form = new FormData();
+  if (Platform.OS === 'web') {
+    const blob = await (await fetch(asset.uri)).blob();
+    form.append('avatar', blob, asset.name ?? 'avatar.png');
+  } else {
+    form.append('avatar', {
+      uri: asset.uri,
+      name: asset.name ?? 'avatar.png',
+      type: asset.type ?? 'image/png',
+    } as unknown as Blob);
+  }
+  return request<Profile>('/profile/', { method: 'PATCH', body: form });
 }

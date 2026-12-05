@@ -9,10 +9,18 @@ from apps.finances.utils import current_month, first_of_month
 
 
 class IncomeSourceSerializer(serializers.ModelSerializer):
+    logo_url = serializers.SerializerMethodField()
+
     class Meta:
         model = IncomeSource
-        fields = ["id", "name", "color", "day_of_month", "is_active", "created_at"]
+        fields = ["id", "name", "color", "logo", "logo_url", "day_of_month", "is_active", "created_at"]
         read_only_fields = ["created_at"]
+
+    def get_logo_url(self, obj):
+        if not obj.logo:
+            return None
+        request = self.context.get("request")
+        return request.build_absolute_uri(obj.logo.url) if request else obj.logo.url
 
 
 class IncomeSerializer(serializers.ModelSerializer):

@@ -1,0 +1,127 @@
+import DateTimePicker, { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
+import { Ionicons } from '@expo/vector-icons';
+import { useState } from 'react';
+import { Platform, Pressable, StyleSheet, View } from 'react-native';
+
+import { SectionLabel, Txt } from './ui';
+import { colors, radius, spacing } from '../theme';
+import { isoToDateInput } from '../lib/format';
+
+function isoToDate(iso: string | null): Date {
+  if (!iso) return new Date();
+  const [year, month, day] = iso.split('-').map(Number);
+  return new Date(year, month - 1, day);
+}
+
+function dateToISO(date: Date): string {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
+
+interface Props {
+  label?: string;
+  value: string | null;
+  onChange: (iso: string | null) => void;
+}
+
+/**
+ * VERSÃO NATIVA (roleta do iOS / calendário do Android).
+ * Guardada como .txt de propósito: enquanto o pacote datetimepicker não está
+ * instalado, este arquivo não entra no bundle nem no typecheck. Para ativar:
+ * instale o pacote e substitua o DateField.tsx por este conteúdo.
+ */
+export function DateFieldNative({ label = 'Vencimento (opcional)', value, onChange }: Props) {
+  const [open, setOpen] = useState(false);
+
+  const openPicker = () => {
+    if (Platform.OS === 'android') {
+      DateTimePickerAndroid.open({
+        value: isoToDate(value),
+        mode: 'date',
+        onValueChange: (_, date) => {
+          if (date) onChange(dateToISO(date));
+        },
+      });
+      return;
+    }
+    setOpen((current) => !current);
+  };
+
+  return (
+    <View style={{ gap: spacing.xs }}>
+      <SectionLabel>{label}</SectionLabel>
+      <View style={styles.nativeRow}>
+        <Pressable style={styles.dateButton} onPress={openPicker}>
+          <Ionicons name="calendar-outline" size={18} color={colors.inkSecondary} />
+          <Txt variant="title" color={value ? colors.inkPrimary : colors.inkMuted}>
+            {value ? isoToDateInput(value) : 'Escolher data'}
+          </Txt>
+        </Pressable>
+        {value ? (
+          <Pressable
+            onPress={() => {
+              onChange(null);
+              setOpen(false);
+            }}
+            hitSlop={10}
+          >
+            <Ionicons name="close-circle" size={20} color={colors.inkMuted} />
+          </Pressable>
+        ) : null}
+      </View>
+
+      {open && Platform.OS === 'ios' ? (
+        <View style={styles.pickerBox}>
+          <DateTimePicker
+            value={isoToDate(value)}
+            mode="date"
+            display="spinner"
+            themeVariant="light"
+            onValueChange={(_, date) => {
+              if (date) onChange(dateToISO(date));
+            }}
+            onDismiss={() => setOpen(false)}
+          />
+          <Pressable onPress={() => setOpen(false)} style={styles.doneButton}>
+            <Txt variant="title" style={{ fontWeight: '600' }}>OK</Txt>
+          </Pressable>
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  nativeRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+  },
+  dateButton: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    backgroundColor: colors.bgCard,
+    borderWidth: 1,
+    borderColor: colors.borderSubtle,
+    borderRadius: radius.md,
+    paddingHorizontal: spacing.md,
+    paddingVertical: 12,
+  },
+  pickerBox: {
+    backgroundColor: colors.bgCard,
+    borderWidth: 1,
+    borderColor: colors.borderSubtle,
+    borderRadius: radius.md,
+    overflow: 'hidden',
+  },
+  doneButton: {
+    alignItems: 'center',
+    paddingVertical: 12,
+    borderTopWidth: 1,
+    borderTopColor: colors.borderSubtle,
+  },
+});

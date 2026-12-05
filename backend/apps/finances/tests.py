@@ -3,15 +3,50 @@
 Local:  docker compose run --rm -e POSTGRES_DB= web python manage.py test
 CI:     roda com SQLite, sem precisar de container de banco.
 """
+import base64
 from datetime import date
 from decimal import Decimal
 
 from django.contrib.auth.models import User
+from django.core.files.uploadedfile import SimpleUploadedFile
 from django.urls import reverse
 from rest_framework.test import APIClient, APITestCase
 
 from apps.finances.models import Bill, Income, IncomeSource, RecurringRule
 from apps.finances.utils import current_month
+
+
+class ProfileTests(APITestCase):
+    def setUp(self):
+        self.user = User.objects.create_user("eu", password="senha123")
+        self.client = APIClient()
+        self.client.force_authenticate(self.user)
+
+    def test_profile_get_e_patch(self):
+        response = self.client.get("/api/profile/")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["username"], "eu")
+
+        response = self.client.patch("/api/profile/", {"first_name": "Martins"}, format="json")
+        self.assertEqual(response.json()["first_name"], "Martins")
+
+    def test_troca_senha(self):
+        response = self.client.post(
+            "/api/profile/change-password/",
+            {"current_password": "senha123", "new_password": "novaSenhaForte99"},
+            format="json",
+        )
+        self.assertEqual(response.status_code, 200)
+        self.user.refresh_from_db()
+        self.assertTrue(self.user.check_password("novaSenhaForte99"))
+
+    def test_troca_senha_atual_errada(self):
+        response = self.client.post(
+            "/api/profile/change-password/",
+            {"current_password": "errada", "new_password": "novaSenhaForte99"},
+            format="json",
+        )
+        self.assertEqual(response.status_code, 400)
 
 
 class HealthTests(APITestCase):
@@ -103,6 +138,49 @@ class MonthSummaryTests(APITestCase):
         totals = response.json()["totals"]
         self.assertEqual(Decimal(totals["unpaid"]), Decimal("200.00"))
         self.assertEqual(Decimal(str(totals["paid_pct"])), Decimal("33.3"))
+
+
+    def test_fonte_sem_movimento_some_do_resumo(self):
+        IncomeSource.objects.create(owner=self.user, name="13º")
+        response = self.client.get("/api/month-summary/")
+        self.assertEqual(response.status_code, 200)
+        names = [s["name"] for s in response.json()["sources"]]
+        self.assertNotIn("13º", names)
+        self.assertEqual(len(response.json()["sources"]), 1)
+
+
+class SourceTests(APITestCase):
+    def setUp(self):
+        self.user = User.objects.create_user("eu", password="senha123")
+        self.client = APIClient()
+        self.client.force_authenticate(self.user)
+
+    def test_crud_fonte(self):
+        response = self.client.post("/api/sources/", {"name": "Salário", "color": "#123456", "day_of_month": 5})
+        self.assertEqual(response.status_code, 201)
+        source_id = response.json()["id"]
+
+        response = self.client.patch(f"/api/sources/{source_id}/", {"day_of_month": 10}, format="json")
+        self.assertEqual(response.json()["day_of_month"], 10)
+
+        response = self.client.delete(f"/api/sources/{source_id}/")
+        self.assertEqual(response.status_code, 204)
+        self.assertEqual(len(self.client.get("/api/sources/").json()), 0)
+
+    def test_upload_logo(self):
+        source = IncomeSource.objects.create(owner=self.user, name="Teia")
+        png = base64.b64decode(
+            "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=="
+        )
+        response = self.client.patch(
+            f"/api/sources/{source.id}/",
+            {"logo": SimpleUploadedFile("teia.png", png, "image/png")},
+            format="multipart",
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("/media/", response.json()["logo_url"])
+        source.refresh_from_db()
+        self.assertTrue(source.logo.name.endswith(".png"))
 
 
 class RecurringGenerateTests(APITestCase):

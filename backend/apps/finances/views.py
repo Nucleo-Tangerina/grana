@@ -145,11 +145,20 @@ def month_summary(request):
     total_committed = total_paid = Decimal("0")
     for source in sources:
         income = incomes.get(source.id)
+        source_bills = [b for b in bills if b.source_id == source.id]
+        # Fonte sem recebimento previsto e sem contas neste mês não polui o
+        # resumo (ex.: 13º, que só entra em novembro/dezembro).
+        if income is None and not source_bills:
+            continue
+        source_bills = [b for b in bills if b.source_id == source.id]
+        # Fonte sem recebimento previsto e sem contas neste mês não polui o
+        # resumo (ex.: 13º, que só entra em novembro/dezembro).
+        if income is None and not source_bills:
+            continue
         expected = income.expected_amount if income else Decimal("0")
         received = Decimal("0")
         if income and income.received_amount:
             received = income.received_amount
-        source_bills = [b for b in bills if b.source_id == source.id]
         committed = sum((b.amount or Decimal("0") for b in source_bills), Decimal("0"))
         paid = sum(
             (b.amount or Decimal("0") for b in source_bills if b.status == Bill.Status.PAGO),
@@ -161,6 +170,7 @@ def month_summary(request):
             "id": source.id,
             "name": source.name,
             "color": source.color,
+            "logo_url": request.build_absolute_uri(source.logo.url) if source.logo else None,
             "expected": expected,
             "received": received,
             "committed": committed,

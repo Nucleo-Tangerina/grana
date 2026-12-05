@@ -1,0 +1,48 @@
+import type { Ionicons } from '@expo/vector-icons';
+
+/**
+ * Marcas reconhecidas pelo título da conta — cada conta ganha a logo da
+ * empresa (ou um ícone/selo) na lista. As imagens vêm do favicon oficial do
+ * site de cada empresa, então não precisam de assets locais.
+ *
+ * Pra adicionar uma marca nova, é só incluir um objeto com as palavras-chave.
+ */
+export interface Brand {
+  name: string;
+  /** palavras-chave em minúsculas/sem acento presentes no título da conta */
+  keys: string[];
+  /** URL da logo (favicon oficial da empresa) */
+  logoUri?: string;
+  /** ícone Ionicons alternativo (quando não faz sentido ter logo) */
+  icon?: keyof typeof Ionicons.glyphMap;
+  /** selo de texto (ex.: "DAS") */
+  text?: string;
+  bg: string;
+  fg?: string;
+}
+
+const favicon = (domain: string) => `https://www.google.com/s2/favicons?domain=${domain}&sz=128`;
+
+const BRANDS: Brand[] = [
+  { name: 'TIM', keys: ['celular', 'tim'], logoUri: favicon('tim.com.br'), bg: '#E8EDFF' },
+  { name: 'Giga Mais', keys: ['internet', 'giga'], icon: 'wifi', bg: '#E8EDFF', fg: '#2B44C7' },
+  { name: 'Energisa', keys: ['luz', 'energisa'], logoUri: favicon('energisa.com.br'), bg: '#FFF3DC' },
+  { name: 'DAS (Simples Nacional)', keys: ['mei', 'das'], text: 'DAS', bg: '#E8EDFF', fg: '#2B44C7' },
+  { name: 'Magalu', keys: ['geladeira', 'magalu', 'magazine'], logoUri: favicon('magazineluiza.com.br'), bg: '#E8F4FF' },
+  { name: 'Aluguel', keys: ['aluguel'], icon: 'home', bg: '#EFEFEA', fg: '#0E1015' },
+  { name: 'Porto Seguro', keys: ['seguro', 'porto'], logoUri: favicon('portoseguro.com.br'), bg: '#E8EDFF' },
+  { name: 'SulAmérica', keys: ['sulamerica'], logoUri: favicon('sulamerica.com.br'), bg: '#E7F6EC' },
+];
+
+function normalize(text: string): string {
+  return text.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+}
+
+/** Acha a marca pelo título da conta ("Luz" → Energisa, "Celular" → TIM...). */
+export function findBrand(title: string): Brand | null {
+  const normalized = normalize(title);
+  for (const brand of BRANDS) {
+    if (brand.keys.some((key) => normalized.includes(key))) return brand;
+  }
+  return null;
+}

@@ -2,6 +2,7 @@
 from django.urls import path
 from rest_framework.routers import DefaultRouter
 
+from apps.finances.bank import bank_accounts, bank_status, bank_transactions
 from apps.finances.views import (
     BillViewSet,
     IncomeViewSet,
@@ -20,4 +21,8 @@ router.register("recurring-rules", RecurringRuleViewSet, basename="recurring-rul
 urlpatterns = router.urls + [
     path("month-summary/", month_summary, name="month-summary"),
     path("ocr/boleto/", ocr_boleto, name="ocr-boleto"),
+    # Open Finance (MeuPluggy — só leitura)
+    path("bank/status/", bank_status, name="bank-status"),
+    path("bank/accounts/", bank_accounts, name="bank-accounts"),
+    path("bank/transactions/", bank_transactions, name="bank-transactions"),
 ]

@@ -113,8 +113,13 @@ USE_I18N = True
 USE_TZ = True
 
 # === Estáticos (admin) — servidos pelo WhiteNoise na produção ===
-STATIC_URL = "static/"
+STATIC_URL = "/static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
+
+# Uploads (logos das fontes de renda). Em produção, servidos pela rota de
+# media em config/urls.py — volume pequeno, uso pessoal, sem precisar de CDN.
+MEDIA_URL = "/media/"
+MEDIA_ROOT = BASE_DIR / "media"
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
@@ -144,3 +149,9 @@ CORS_ALLOW_ALL_ORIGINS = DEBUG
 # Sem a chave, o app funciona normalmente — só o "fotografar boleto" fica fora.
 GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "")
 GEMINI_MODEL = os.environ.get("GEMINI_MODEL", "gemini-2.5-flash")
+
+# === Open Finance via Pluggy (conector MeuPluggy, gratuito, só leitura) ===
+# Credenciais do Dashboard da Pluggy após conectar seus bancos no Meu Pluggy.
+PLUGGY_CLIENT_ID = os.environ.get("PLUGGY_CLIENT_ID", "")
+PLUGGY_CLIENT_SECRET = os.environ.get("PLUGGY_CLIENT_SECRET", "")
+PLUGGY_ITEM_ID = os.environ.get("PLUGGY_ITEM_ID", "")

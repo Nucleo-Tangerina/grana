@@ -19,6 +19,7 @@ class IncomeSource(TimeStampedModel):
     )
     name = models.CharField("nome", max_length=100)
     color = models.CharField("cor", max_length=7, default="#2B44C7")
+    logo = models.ImageField("logo", upload_to="source_logos/", null=True, blank=True)
     day_of_month = models.PositiveSmallIntegerField(
         "dia previsto de recebimento", null=True, blank=True,
         validators=[MinValueValidator(1), MaxValueValidator(31)],
