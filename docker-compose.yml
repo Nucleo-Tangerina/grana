@@ -1,0 +1,35 @@
+# Ambiente de DESENVOLVIMENTO.
+# Produção: o EasyPanel sobe a imagem ghcr.io/<seu-user>/grana direto (ver README).
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-grana}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-grana}
+      POSTGRES_DB: ${POSTGRES_DB:-grana}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-grana} -d ${POSTGRES_DB:-grana}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  web:
+    build: ./backend
+    restart: unless-stopped
+    env_file: .env
+    # Dev: hot reload com o código montado como volume.
+    # O entrypoint do container aplica as migrations antes de subir o servidor.
+    command: python manage.py runserver 0.0.0.0:8000
+    volumes:
+      - ./backend:/app
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  pgdata:

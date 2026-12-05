@@ -1,0 +1,27 @@
+{
+  "ref_month": "2026-11",
+  "sources": [
+    {"key": "salario", "name": "Salário", "color": "#2B44C7", "day_of_month": 5},
+    {"key": "freelance", "name": "Freelance", "color": "#1B7A43", "day_of_month": 15},
+    {"key": "decimo", "name": "13º", "color": "#6D28D9", "day_of_month": 27}
+  ],
+  "incomes": [
+    {"source": "salario", "expected_amount": "5200.00", "received_amount": "5200.00", "received_at": "2026-11-05"},
+    {"source": "freelance", "expected_amount": "1500.00", "received_amount": "1500.00", "received_at": "2026-11-15"},
+    {"source": "decimo", "expected_amount": "1900.00", "received_amount": null, "received_at": null}
+  ],
+  "bills": [
+    {"title": "Aluguel", "amount": "900.00", "status": "pago", "source": "salario", "kind": "outro", "due_date": "2026-11-05"},
+    {"title": "Mercado", "amount": "850.00", "status": "pago", "source": "salario", "kind": "outro", "due_date": "2026-11-08"},
+    {"title": "Internet", "amount": "119.90", "status": "pendente", "source": "salario", "kind": "boleto", "due_date": "2026-11-20"},
+    {"title": "Luz", "amount": "210.00", "status": "pendente", "source": "salario", "kind": "boleto", "due_date": "2026-11-25"},
+    {"title": "Plano de saúde", "amount": "420.00", "status": "pendente", "source": "freelance", "kind": "boleto", "due_date": "2026-11-10"},
+    {"title": "Fotógrafa (projeto)", "amount": "800.00", "status": "pendente", "source": "freelance", "kind": "pix", "person": "Ana", "due_date": null}
+  ],
+  "recurring_rules": [
+    {"title": "Aluguel", "amount": "900.00", "source": "salario", "due_day": 5, "kind": "outro"},
+    {"title": "Internet", "amount": "119.90", "source": "salario", "due_day": 20, "kind": "boleto"},
+    {"title": "Luz", "amount": null, "source": "salario", "due_day": 25, "kind": "boleto"},
+    {"title": "Plano de saúde", "amount": "420.00", "source": "freelance", "due_day": 10, "kind": "boleto"}
+  ]
+}
