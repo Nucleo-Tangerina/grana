@@ -5,12 +5,8 @@ import { useEffect, useState } from 'react';
 import { Image, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import {
-  ApiError,
-  request,
-  uploadSourceLogo,
-  type IncomeSource,
-} from '../../api/client';
+import { ApiError, request, uploadSourceLogo, type IncomeSource } from '../../api/client';
+import { findSourceLogo } from '../../lib/sourceLogos';
 import { Chip, LabeledInput, LoadingScreen, PrimaryButton, SectionLabel, Txt } from '../../components/ui';
 import { colors, radius, spacing } from '../../theme';
 
@@ -43,7 +39,7 @@ export default function SourceFormScreen() {
         setName(source.name);
         setColor(source.color);
         setDay(source.day_of_month ? String(source.day_of_month) : '');
-        setLogoPreview(source.logo_url);
+        setLogoPreview(source.logo_url ?? findSourceLogo(source.name)?.logoUri ?? null);
         setLoaded(true);
       })
       .catch((e) => setError(e instanceof ApiError ? e.message : 'Falha ao carregar a fonte.'));
@@ -128,7 +124,7 @@ export default function SourceFormScreen() {
           </Pressable>
         </View>
 
-        {/* Logo da fonte: toque pra escolher/trocar a imagem */}
+        {/* Logo da fonte: quadradinho com lápis — toque pra escolher/trocar */}
         <View style={styles.logoRow}>
           <Pressable onPress={() => void pickLogo()} style={styles.logoButton}>
             {logoPreview ? (
@@ -136,13 +132,13 @@ export default function SourceFormScreen() {
             ) : (
               <Ionicons name="image-outline" size={30} color={colors.inkMuted} />
             )}
+            <View style={styles.editBadge}>
+              <Ionicons name="create" size={14} color="#FFFFFF" />
+            </View>
           </Pressable>
-          <View style={{ flex: 1, gap: spacing.xs }}>
-            <Chip label={logoPreview ? 'Trocar logo' : 'Escolher logo'} onPress={() => void pickLogo()} />
-            <Txt color={colors.inkMuted} style={{ fontSize: 12 }}>
-              Brasão, marca da empresa ou o mascote da fonte. Fica salvo na sua conta.
-            </Txt>
-          </View>
+          <Txt color={colors.inkMuted} style={styles.logoHint}>
+            Toque no quadrado para escolher ou trocar a logo da fonte.
+          </Txt>
         </View>
 
         <LabeledInput
@@ -227,7 +223,23 @@ const styles = StyleSheet.create({
     width: 56,
     height: 56,
   },
-  paletteRow: { flexDirection: 'row', gap: spacing.md },
+  editBadge: {
+    position: 'absolute',
+    right: -2,
+    bottom: -2,
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    backgroundColor: colors.inkPrimary,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 2,
+    borderColor: colors.bgCanvas,
+  },
+  logoHint: {
+    flex: 1,
+    fontSize: 12,
+  },
   swatch: {
     width: 36,
     height: 36,
@@ -239,6 +251,7 @@ const styles = StyleSheet.create({
     borderColor: colors.inkPrimary,
     transform: [{ scale: 1.1 }],
   },
+  paletteRow: { flexDirection: 'row', gap: spacing.md },
   deleteConfirm: { gap: spacing.md },
   deleteRow: { flexDirection: 'row', gap: spacing.sm, justifyContent: 'center' },
 });
