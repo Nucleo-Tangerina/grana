@@ -1,9 +1,10 @@
 import type { Ionicons } from '@expo/vector-icons';
+import type { ImageSource } from 'react-native';
 
 /**
  * Marcas reconhecidas pelo título da conta — cada conta ganha a logo da
- * empresa (ou um ícone/selo) na lista. As imagens vêm do favicon oficial do
- * site de cada empresa, então não precisam de assets locais.
+ * empresa (ou um ícone/selo) na lista. As imagens podem vir do favicon oficial
+ * do site da empresa (logoUri) ou de um arquivo local em assets/brands (logo).
  *
  * Pra adicionar uma marca nova, é só incluir um objeto com as palavras-chave.
  */
@@ -11,6 +12,8 @@ export interface Brand {
   name: string;
   /** palavras-chave em minúsculas/sem acento presentes no título da conta */
   keys: string[];
+  /** imagem local (require de assets/brands) — tem prioridade sobre logoUri */
+  logo?: ImageSource;
   /** URL da logo (favicon oficial da empresa) */
   logoUri?: string;
   /** ícone Ionicons alternativo (quando não faz sentido ter logo) */

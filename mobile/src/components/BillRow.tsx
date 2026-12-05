@@ -18,6 +18,9 @@ const KIND_ICONS: Record<BillKind, keyof typeof Ionicons.glyphMap> = {
 function BrandIcon({ brand, kind }: { brand: Brand | null; kind: BillKind }) {
   const [imageFailed, setImageFailed] = useState(false);
 
+  if (brand?.logo) {
+    return <Image source={brand.logo} style={styles.brandLogo} resizeMode="contain" />;
+  }
   if (brand?.logoUri && !imageFailed) {
     return (
       <Image
