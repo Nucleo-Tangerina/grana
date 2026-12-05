@@ -29,6 +29,8 @@ const BRANDS: Brand[] = [
   { name: 'Energisa', keys: ['luz', 'energisa'], logoUri: favicon('energisa.com.br'), bg: '#FFF3DC' },
   { name: 'DAS (Simples Nacional)', keys: ['mei', 'das'], text: 'DAS', bg: '#E8EDFF', fg: '#2B44C7' },
   { name: 'Magalu', keys: ['geladeira', 'magalu', 'magazine'], logoUri: favicon('magazineluiza.com.br'), bg: '#E8F4FF' },
+  { name: 'Prefeitura de Muriaé', keys: ['iptu', 'prefeitura'], logoUri: favicon('muriae.mg.gov.br'), bg: '#E8EDFF' },
+  { name: 'BH Supermercados', keys: ['mercado', 'bh super', 'supermercado'], icon: 'cart', bg: '#E7F6EC', fg: '#1B7A43' },
   { name: 'Aluguel', keys: ['aluguel'], icon: 'home', bg: '#EFEFEA', fg: '#0E1015' },
   { name: 'Porto Seguro', keys: ['seguro', 'porto'], logoUri: favicon('portoseguro.com.br'), bg: '#E8EDFF' },
   { name: 'SulAmérica', keys: ['sulamerica'], logoUri: favicon('sulamerica.com.br'), bg: '#E7F6EC' },
