@@ -28,12 +28,15 @@ const favicon = (domain: string) => `https://www.google.com/s2/favicons?domain=$
 
 const BRANDS: Brand[] = [
   { name: 'TIM', keys: ['celular', 'tim'], logoUri: favicon('tim.com.br'), bg: '#E8EDFF' },
-  { name: 'Giga Mais', keys: ['internet', 'giga'], icon: 'wifi', bg: '#E8EDFF', fg: '#2B44C7' },
+  { name: 'Giga Mais', keys: ['internet', 'giga'], logo: require('../../assets/brands/gigamais.png'), icon: 'wifi', bg: '#E8EDFF', fg: '#2B44C7' },
   { name: 'Energisa', keys: ['luz', 'energisa'], logoUri: favicon('energisa.com.br'), bg: '#FFF3DC' },
-  { name: 'DAS (Simples Nacional)', keys: ['mei', 'das'], text: 'DAS', bg: '#E8EDFF', fg: '#2B44C7' },
+  { name: 'MEI', keys: ['mei', 'das'], logo: require('../../assets/brands/mei.jpg'), text: 'DAS', bg: '#E8EDFF', fg: '#2B44C7' },
+  { name: 'Aluguel', keys: ['aluguel'], icon: 'home', bg: '#EFEFEA', fg: '#0E1015' },
+  { name: 'Porto Seguro', keys: ['seguro', 'porto'], logoUri: favicon('portoseguro.com.br'), bg: '#E8EDFF' },
+  { name: 'SulAmérica', keys: ['sulamerica'], logoUri: favicon('sulamerica.com.br'), bg: '#E7F6EC' },
   { name: 'Magalu', keys: ['geladeira', 'magalu', 'magazine'], logoUri: favicon('magazineluiza.com.br'), bg: '#E8F4FF' },
   { name: 'Prefeitura de Muriaé', keys: ['iptu', 'prefeitura'], logoUri: favicon('muriae.mg.gov.br'), bg: '#E8EDFF' },
-  { name: 'BH Supermercados', keys: ['mercado', 'bh super', 'supermercado'], icon: 'cart', bg: '#E7F6EC', fg: '#1B7A43' },
+  { name: 'BH Supermercados', keys: ['mercado', 'bh super', 'supermercado'], logo: require('../../assets/brands/bh.png'), icon: 'cart', bg: '#E7F6EC', fg: '#1B7A43' },
   { name: 'Aluguel', keys: ['aluguel'], icon: 'home', bg: '#EFEFEA', fg: '#0E1015' },
   { name: 'Porto Seguro', keys: ['seguro', 'porto'], logoUri: favicon('portoseguro.com.br'), bg: '#E8EDFF' },
   { name: 'SulAmérica', keys: ['sulamerica'], logoUri: favicon('sulamerica.com.br'), bg: '#E7F6EC' },
