@@ -1,4 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
+import * as ImagePicker from 'expo-image-picker';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import {
@@ -14,17 +15,21 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import {
   ApiError,
   request,
+  ocrBoleto,
   type Bill,
   type BillKind,
   type IncomeSource,
 } from '../../api/client';
-import { Chip, LabeledInput, LoadingScreen, PrimaryButton, SectionLabel, Txt } from '../../components/ui';
+import { Card, Chip, LabeledInput, LoadingScreen, PrimaryButton, SectionLabel, Txt } from '../../components/ui';
 import { DateField } from '../../components/DateField';
 import { useApiQuery } from '../../hooks/useApiQuery';
+import { looksLikePix, parsePix, type PixData } from '../../lib/pix';
+import { cancelBillReminder, scheduleBillReminder } from '../../lib/notifications';
 import {
   brlToDecimal,
   currentMonthKey,
   decimalToMask,
+  formatBRL,
   maskBRLInput,
 } from '../../lib/format';
 import { colors, spacing } from '../../theme';
@@ -53,6 +58,10 @@ export default function BillFormScreen() {
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
+  const [pixData, setPixData] = useState<PixData | null>(null);
+  const [ocrLoading, setOcrLoading] = useState(false);
+  const [ocrMsg, setOcrMsg] = useState<string | null>(null);
+  const [billStatus, setBillStatus] = useState<'pago' | 'pendente'>('pendente');
 
   useEffect(() => {
     if (!id) return;
@@ -66,10 +75,59 @@ export default function BillFormScreen() {
         setPerson(bill.person ?? '');
         setPixKey(bill.pix_key ?? '');
         setDigitableLine(bill.digitable_line ?? '');
+        setBillStatus(bill.status);
         setLoaded(true);
       })
       .catch((e) => setError(e instanceof ApiError ? e.message : 'Falha ao carregar a conta.'));
   }, [id]);
+
+  /** Colar o código Pix: analisa na hora e preenche valor/recebedor sozinho. */
+  const handlePixCodeChange = (text: string) => {
+    setPixKey(text);
+    if (!looksLikePix(text)) {
+      setPixData(null);
+      return;
+    }
+    const data = parsePix(text);
+    setPixData(data);
+    if (data) {
+      if (data.amount && !brlToDecimal(amount)) setAmount(decimalToMask(data.amount));
+      if (data.merchantName && !person.trim()) setPerson(data.merchantName);
+    }
+  };
+
+  /** OCR do boleto: tira/escolhe a foto, o backend extrai e a gente preenche. */
+  const pickBoletoPhoto = async (source: 'camera' | 'library') => {
+    setOcrLoading(true);
+    setOcrMsg(null);
+    setError(null);
+    try {
+      let result;
+      if (source === 'camera') {
+        const permission = await ImagePicker.requestCameraPermissionsAsync();
+        if (!permission.granted) {
+          setError('Permita acesso à câmera para fotografar o boleto.');
+          return;
+        }
+        result = await ImagePicker.launchCameraAsync({ quality: 0.85 });
+      } else {
+        result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.85 });
+      }
+      if (result.canceled || result.assets.length === 0) return;
+      const asset = result.assets[0];
+      const data = await ocrBoleto({ uri: asset.uri, type: asset.mimeType ?? 'image/jpeg' });
+      if (data.amount) setAmount(decimalToMask(data.amount));
+      if (data.due_date) setDueISO(data.due_date);
+      if (data.digitable_line) setDigitableLine(data.digitable_line);
+      if (data.beneficiary && !person.trim()) setPerson(data.beneficiary);
+      if (data.beneficiary && !title.trim()) setTitle(data.beneficiary);
+      setOcrMsg('Dados lidos! Confira antes de salvar. ✅');
+    } catch (e) {
+      setError(e instanceof ApiError ? e.message : 'Falha no OCR do boleto.');
+    } finally {
+      setOcrLoading(false);
+    }
+  };
 
   const save = async () => {
     if (!title.trim()) {
@@ -95,7 +153,15 @@ export default function BillFormScreen() {
       if (editing) {
         await request(`/bills/${id}/`, { method: 'PATCH', body: JSON.stringify(payload) });
       } else {
-        await request('/bills/', { method: 'POST', body: JSON.stringify(payload) });
+        const created = await request<Bill>('/bills/', { method: 'POST', body: JSON.stringify(payload) });
+        // Se tem vencimento, já agenda o lembrete local no iPhone
+        void scheduleBillReminder(created);
+      }
+      if (editing && dueISO) {
+        void request<Bill>(`/bills/${id}/`).then((bill) => {
+          void cancelBillReminder(bill.id);
+          void scheduleBillReminder(bill);
+        });
       }
       router.back();
     } catch (e) {
@@ -113,6 +179,12 @@ export default function BillFormScreen() {
     } finally {
       setSaving(false);
     }
+  };
+
+  const togglePaid = async () => {
+    const updated = await request<Bill>(`/bills/${id}/pay/`, { method: 'POST' });
+    setBillStatus(updated.status);
+    router.back();
   };
 
   if (!loaded) return <LoadingScreen />;
@@ -182,30 +254,59 @@ export default function BillFormScreen() {
           ) : null}
 
           {kind === 'pix' ? (
-            <LabeledInput
-              label="Código Pix copia-e-cola (opcional)"
-              value={pixKey}
-              onChangeText={setPixKey}
-              multiline
-              numberOfLines={3}
-              placeholder="Cole aqui o código Pix"
-              style={{ height: 84, textAlignVertical: 'top' }}
-            />
+            <>
+              <LabeledInput
+                label="Código Pix copia-e-cola (cole aqui)"
+                value={pixKey}
+                onChangeText={handlePixCodeChange}
+                multiline
+                numberOfLines={3}
+                placeholder="Cole o código Pix — valor e recebedor preenchem sozinhos"
+                style={{ height: 84, textAlignVertical: 'top' }}
+              />
+              {pixData ? (
+                <Card style={{ gap: 4, backgroundColor: pixData.crcValid ? colors.bgSubtle : '#FFF3DC' }}>
+                  <Txt variant="title">{pixData.merchantName ?? 'Recebedor não identificado'}</Txt>
+                  {pixData.pixKey ? <Txt color={colors.inkSecondary}>Chave: {pixData.pixKey}</Txt> : null}
+                  {pixData.amount ? <Txt color={colors.inkSecondary}>Valor: {formatBRL(pixData.amount)}</Txt> : null}
+                  {pixData.merchantCity ? <Txt color={colors.inkSecondary}>Cidade: {pixData.merchantCity}</Txt> : null}
+                  {!pixData.crcValid ? (
+                    <Txt color={colors.warning}>Checksum não confere — confira se o código foi copiado inteiro.</Txt>
+                  ) : null}
+                </Card>
+              ) : null}
+            </>
           ) : null}
 
           {kind === 'boleto' ? (
-            <LabeledInput
-              label="Linha digitável (opcional)"
-              value={digitableLine}
-              onChangeText={setDigitableLine}
-              keyboardType="numeric"
-              placeholder="Só números"
-            />
+            <>
+              <View style={styles.ocrButtonsRow}>
+                {Platform.OS !== 'web' ? (
+                  <Chip label={ocrLoading ? 'Lendo...' : 'Fotografar boleto'} onPress={() => void pickBoletoPhoto('camera')} />
+                ) : null}
+                <Chip label="Escolher foto do boleto" onPress={() => void pickBoletoPhoto('library')} />
+              </View>
+              {ocrMsg ? <Txt color={colors.positive}>{ocrMsg}</Txt> : null}
+              <LabeledInput
+                label="Linha digitável (opcional)"
+                value={digitableLine}
+                onChangeText={setDigitableLine}
+                keyboardType="numeric"
+                placeholder="Só números"
+              />
+            </>
           ) : null}
 
           {error ? <Txt color={colors.danger}>{error}</Txt> : null}
 
           <PrimaryButton label={editing ? 'Salvar alterações' : 'Criar conta'} onPress={() => void save()} loading={saving} />
+
+          {editing ? (
+            <Chip
+              label={billStatus === 'pago' ? 'Voltar para pendente' : 'Marcar como pago ✅'}
+              onPress={() => void togglePaid()}
+            />
+          ) : null}
 
           {editing ? (
             confirmingDelete ? (
@@ -238,6 +339,7 @@ const styles = StyleSheet.create({
   },
   title: { fontSize: 22, fontWeight: '700' },
   chipsRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+  ocrButtonsRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   deleteConfirm: { gap: spacing.md },
   deleteRow: { flexDirection: 'row', gap: spacing.sm, justifyContent: 'center' },
 });

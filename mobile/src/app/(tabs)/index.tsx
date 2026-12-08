@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   Alert,
   Image,
@@ -24,6 +24,7 @@ import { useApiQuery } from '../../hooks/useApiQuery';
 import { byDueDate } from '../../lib/bills';
 import { currentMonthKey, formatBRL, todayISO } from '../../lib/format';
 import { applyPayDelta } from '../../lib/summary';
+import { cancelBillReminder, rescheduleBillReminders, setupNotifications } from '../../lib/notifications';
 import { colors, radius, spacing } from '../../theme';
 
 export default function HomeScreen() {
@@ -42,6 +43,15 @@ export default function HomeScreen() {
     void pending.refetch();
   };
 
+  // Notificações: configura uma vez e reagenda sempre que as contas mudam
+  useEffect(() => {
+    void setupNotifications();
+  }, []);
+
+  useEffect(() => {
+    if (pending.data) void rescheduleBillReminders(pending.data);
+  }, [pending.data]);
+
   const togglePaid = async (bill: Bill) => {
     if (Platform.OS !== 'web') void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     const newStatus = bill.status === 'pago' ? 'pendente' : 'pago';
@@ -53,6 +63,7 @@ export default function HomeScreen() {
         ) ?? prev,
     );
     summary.mutate((prev) => applyPayDelta(prev, bill, newStatus));
+    void cancelBillReminder(bill.id);
     try {
       await request(`/bills/${bill.id}/pay/`, { method: 'POST' });
     } finally {

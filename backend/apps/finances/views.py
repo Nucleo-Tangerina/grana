@@ -123,9 +123,30 @@ class RecurringRuleViewSet(viewsets.ModelViewSet):
             )
             if was_created:
                 created += 1
+
+        # Também garante os recebimentos previstos do mês: copia do mês
+        # anterior as fontes que ainda não têm previsto neste mês (o valor
+        # só não vem marcado como recebido — isso você confirma no app).
+        if month.month == 1:
+            previous_month = month.replace(year=month.year - 1, month=12)
+        else:
+            previous_month = month.replace(month=month.month - 1)
+        incomes_created = 0
+        previous_incomes = Income.objects.filter(owner=request.user, ref_month=previous_month)
+        for previous in previous_incomes:
+            _, was_created = Income.objects.get_or_create(
+                owner=request.user,
+                source=previous.source,
+                ref_month=month,
+                defaults={"expected_amount": previous.expected_amount},
+            )
+            if was_created:
+                incomes_created += 1
+
         return Response({
             "month": month.isoformat(),
             "created": created,
+            "incomes_created": incomes_created,
             "active_rules": rules.count(),
         })
 

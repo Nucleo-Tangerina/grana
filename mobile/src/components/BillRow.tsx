@@ -42,7 +42,7 @@ function BrandIcon({ brand, kind }: { brand: Brand | null; kind: BillKind }) {
 
 interface Props {
   bill: Bill;
-  /** toque no ícone da esquerda: alterna pago/pendente (ação do dia a dia) */
+  /** toque no check da direita: alterna pago/pendente (ação do dia a dia) */
   onTogglePaid: (bill: Bill) => void;
   /** toque na linha: abrir detalhes/edição */
   onPress?: (bill: Bill) => void;
@@ -60,16 +60,9 @@ export function BillRow({ bill, onTogglePaid, onPress }: Props) {
 
   return (
     <View style={styles.row}>
-      <Pressable onPress={() => onTogglePaid(bill)} hitSlop={10}>
-        <View style={[styles.kindIcon, brand && { backgroundColor: brand.bg }]}>
-          <BrandIcon brand={brand} kind={bill.kind} />
-          {paid ? (
-            <View style={styles.paidBadge}>
-              <Ionicons name="checkmark" size={10} color="#FFFFFF" />
-            </View>
-          ) : null}
-        </View>
-      </Pressable>
+      <View style={[styles.kindIcon, brand && { backgroundColor: brand.bg }]}>
+        <BrandIcon brand={brand} kind={bill.kind} />
+      </View>
 
       <Pressable style={styles.rowBody} onPress={() => onPress?.(bill)}>
         <Txt variant="title" color={paid ? colors.inkMuted : colors.inkPrimary} numberOfLines={1}>
@@ -78,12 +71,18 @@ export function BillRow({ bill, onTogglePaid, onPress }: Props) {
         <Txt color={colors.inkSecondary} numberOfLines={1}>{subtitle}</Txt>
       </Pressable>
 
-      <View style={styles.rowRight}>
-        <Txt variant="value" color={paid ? colors.inkMuted : colors.inkPrimary}>
-          {formatBRL(bill.amount)}
-        </Txt>
-        {onPress ? <Ionicons name="chevron-forward" size={14} color={colors.inkMuted} /> : null}
-      </View>
+      <Txt variant="value" color={paid ? colors.inkMuted : colors.inkPrimary}>
+        {formatBRL(bill.amount)}
+      </Txt>
+
+      {/* Botão de pago explícito, fora do editor */}
+      <Pressable onPress={() => onTogglePaid(bill)} hitSlop={12}>
+        <Ionicons
+          name={paid ? 'checkmark-circle' : 'ellipse-outline'}
+          size={27}
+          color={paid ? colors.positive : colors.inkMuted}
+        />
+      </Pressable>
     </View>
   );
 }
@@ -115,26 +114,8 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     letterSpacing: -0.2,
   },
-  paidBadge: {
-    position: 'absolute',
-    right: -4,
-    bottom: -4,
-    width: 15,
-    height: 15,
-    borderRadius: 8,
-    backgroundColor: colors.positive,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: 1.5,
-    borderColor: colors.bgCard,
-  },
   rowBody: {
     flex: 1,
     gap: 2,
-  },
-  rowRight: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
   },
 });

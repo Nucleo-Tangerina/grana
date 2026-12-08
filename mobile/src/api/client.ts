@@ -317,3 +317,30 @@ export async function uploadAvatar(asset: { uri: string; name?: string; type?: s
   }
   return request<Profile>('/profile/', { method: 'PATCH', body: form });
 }
+
+// ---------------------------------------------------------------------------
+// OCR de boleto (foto → dados extraídos pelo Gemini no backend)
+// ---------------------------------------------------------------------------
+
+export interface BoletoOcrResult {
+  beneficiary: string | null;
+  amount: string | null;
+  due_date: string | null;
+  digitable_line: string | null;
+}
+
+/** Envia a foto de um boleto pra /ocr/boleto/ e devolve os campos extraídos. */
+export async function ocrBoleto(asset: { uri: string; name?: string; type?: string }): Promise<BoletoOcrResult> {
+  const form = new FormData();
+  if (Platform.OS === 'web') {
+    const blob = await (await fetch(asset.uri)).blob();
+    form.append('image', blob, asset.name ?? 'boleto.jpg');
+  } else {
+    form.append('image', {
+      uri: asset.uri,
+      name: asset.name ?? 'boleto.jpg',
+      type: asset.type ?? 'image/jpeg',
+    } as unknown as Blob);
+  }
+  return request<BoletoOcrResult>('/ocr/boleto/', { method: 'POST', body: form });
+}
