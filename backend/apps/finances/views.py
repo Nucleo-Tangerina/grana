@@ -227,9 +227,9 @@ def ocr_boleto(request):
 
     Requer GEMINI_API_KEY no ambiente; o app confirma os dados antes de salvar.
     """
-    if not settings.GEMINI_API_KEY:
+    if not settings.GROQ_API_KEY:
         return Response(
-            {"detail": "OCR desativado: defina GEMINI_API_KEY no ambiente."},
+            {"detail": "OCR desativado: defina GROQ_API_KEY no ambiente."},
             status=503,
         )
     image = request.FILES.get("image")
@@ -241,8 +241,6 @@ def ocr_boleto(request):
         data = extract_boleto_data(
             image.read(),
             image.content_type or "image/jpeg",
-            settings.GEMINI_API_KEY,
-            settings.GEMINI_MODEL,
         )
     except Exception as exc:
         return Response({"detail": f"Falha no OCR: {exc}"}, status=502)

@@ -110,7 +110,7 @@ docker compose run --rm web python manage.py seed --arquivo dados_pessoais.json 
    | `ALLOWED_HOSTS` | `api.seudominio.com` |
    | `POSTGRES_HOST/PORT/DB/USER/PASSWORD` | credenciais do app Postgres |
    | `DJANGO_SUPERUSER_USERNAME/EMAIL/PASSWORD` | usados pelo `seed` |
-   | `GEMINI_API_KEY` | opcional (OCR) |
+   | `GROQ_API_KEY` | opcional (OCR via Groq) |
    | `PLUGGY_CLIENT_ID/SECRET/ITEM_ID` | opcional (Open Finance) |
    | `CORS_ALLOWED_ORIGINS` | opcional, só para uso via navegador |
 
@@ -131,8 +131,9 @@ docker compose run --rm web python manage.py seed --arquivo dados_pessoais.json 
 
 ## 🔐 OCR de boletos (opcional)
 
-Crie uma chave gratuita em [aistudio.google.com](https://aistudio.google.com) e defina
-`GEMINI_API_KEY` no ambiente. Sem chave, o app funciona normalmente — só o botão de
+Crie uma chave gratuita em [console.groq.com](https://console.groq.com) e defina
+`GROQ_API_KEY` no ambiente (modelo de visão default: `llama-4-scout-17b-16e-instruct`,
+configurável via `GROQ_MODEL`). Sem chave, o app funciona normalmente — só o botão de
 fotografar boleto fica desativado. A chave fica **só no servidor**.
 
 ## 🏦 Banco via Open Finance (opcional, grátis)

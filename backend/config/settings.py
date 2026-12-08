@@ -145,10 +145,10 @@ SIMPLE_JWT = {
 CORS_ALLOWED_ORIGINS = env_list("CORS_ALLOWED_ORIGINS")
 CORS_ALLOW_ALL_ORIGINS = DEBUG
 
-# === OCR de boletos (opcional) ===
+# === OCR de boletos via Groq (opcional) ===
 # Sem a chave, o app funciona normalmente — só o "fotografar boleto" fica fora.
-GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "")
-GEMINI_MODEL = os.environ.get("GEMINI_MODEL", "gemini-2.5-flash")
+GROQ_API_KEY = os.environ.get("GROQ_API_KEY", "")
+GROQ_MODEL = os.environ.get("GROQ_MODEL", "meta-llama/llama-4-scout-17b-16e-instruct")
 
 # === Open Finance via Pluggy (conector MeuPluggy, gratuito, só leitura) ===
 # Credenciais do Dashboard da Pluggy após conectar seus bancos no Meu Pluggy.
