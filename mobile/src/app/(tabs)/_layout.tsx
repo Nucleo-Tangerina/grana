@@ -68,6 +68,13 @@ export default function TabsLayout() {
           tabBarIcon: ({ color, size }) => <Ionicons name="repeat-outline" size={size} color={color as string} />,
         }}
       />
+      <Tabs.Screen
+        name="integration"
+        options={{
+          title: 'Integração',
+          tabBarIcon: ({ color, size }) => <Ionicons name="extension-puzzle-outline" size={size} color={color as string} />,
+        }}
+      />
     </Tabs>
   );
 }

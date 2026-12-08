@@ -3,6 +3,8 @@
 O "pulo do gato" da planilha original: cada conta sabe QUAL fonte de renda
 a paga — é isso que permite o resumo "quanto sobrou de cada fonte".
 """
+import uuid
+
 from django.conf import settings
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
@@ -146,3 +148,33 @@ class RecurringRule(TimeStampedModel):
 
     def __str__(self):
         return self.title
+
+
+class IntegrationSettings(TimeStampedModel):
+    """Configuração do provedor de OCR (chave fica no servidor, singleton pk=1)."""
+
+    PROVIDERS = [
+        ("groq", "Groq"),
+        ("opencode-go", "OpenCode Go"),
+    ]
+
+    provider = models.CharField("provedor", max_length=20, choices=PROVIDERS, default="groq")
+    api_key = models.TextField("chave de API", blank=True, default="")
+    model = models.CharField("modelo", max_length=120, blank=True, default="")
+    base_url = models.URLField("URL do endpoint", max_length=300, blank=True, default="")
+    # A Go exige um header de sessão de coding agent (x-opencode-session).
+    # Gerado uma vez por instalação e enviado em toda chamada da Go.
+    session_id = models.UUIDField(default=uuid.uuid4, editable=False)
+
+    class Meta:
+        verbose_name = "integração"
+        verbose_name_plural = "integrações"
+
+    @classmethod
+    def get_solo(cls):
+        obj, _ = cls.objects.get_or_create(pk=1)
+        return obj
+
+    @property
+    def is_configured(self) -> bool:
+        return bool(self.api_key)

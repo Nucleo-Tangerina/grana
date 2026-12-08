@@ -13,7 +13,7 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
 from apps.finances.models import Bill, Income, IncomeSource, RecurringRule
-from apps.finances.ocr import extract_boleto_data
+from apps.finances.ocr import current_config, extract_boleto_data
 from apps.finances.serializers import (
     BillSerializer,
     IncomeSerializer,
@@ -227,9 +227,9 @@ def ocr_boleto(request):
 
     Requer GEMINI_API_KEY no ambiente; o app confirma os dados antes de salvar.
     """
-    if not settings.GROQ_API_KEY:
+    if not current_config():
         return Response(
-            {"detail": "OCR desativado: defina GROQ_API_KEY no ambiente."},
+            {"detail": "OCR desativado: cadastre um provedor na aba Integração (ou defina GROQ_API_KEY no ambiente)."},
             status=503,
         )
     image = request.FILES.get("image")

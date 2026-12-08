@@ -2,6 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import type { ReactNode } from 'react';
 import {
   ActivityIndicator,
+  Image,
   Pressable,
   StyleSheet,
   Text as RNText,
@@ -84,18 +85,23 @@ export function MonthSelector({ month, onChange }: { month: string; onChange: (m
 // Controles
 // ---------------------------------------------------------------------------
 
-export function Chip({ label, selected, onPress, dotColor }: {
+export function Chip({ label, selected, onPress, dotColor, logoUri }: {
   label: string;
   selected?: boolean;
   onPress: () => void;
   dotColor?: string;
+  logoUri?: string;
 }) {
   return (
     <Pressable
       onPress={onPress}
       style={[styles.chip, selected && styles.chipSelected]}
     >
-      {dotColor ? <View style={[styles.chipDot, { backgroundColor: dotColor }]} /> : null}
+      {logoUri ? (
+        <Image source={{ uri: logoUri }} style={styles.chipLogo} />
+      ) : dotColor ? (
+        <View style={[styles.chipDot, { backgroundColor: dotColor }]} />
+      ) : null}
       <Txt variant="body" style={{ fontSize: 12 }} color={selected ? colors.inkPrimary : colors.inkSecondary}>
         {label}
       </Txt>
@@ -190,6 +196,11 @@ const styles = StyleSheet.create({
     width: 8,
     height: 8,
     borderRadius: 4,
+  },
+  chipLogo: {
+    width: 16,
+    height: 16,
+    borderRadius: 3,
   },
   primaryButton: {
     backgroundColor: colors.inkPrimary,

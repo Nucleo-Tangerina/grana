@@ -1,7 +1,7 @@
-"""OCR de boleto via Groq (Llama 4 Scout, visão) — a chave fica no servidor.
+"""OCR de boleto via LLM de visão (Groq ou OpenCode Go) — chave fica no servidor.
 
-Crie uma chave gratuita em https://console.groq.com e defina GROQ_API_KEY no
-ambiente. Modelo de visão default: llama-4-scout-17b-16e-instruct.
+O provedor se configura na aba Integração do app (tabela IntegrationSettings).
+Se nada estiver cadastrado, cai pro GROQ_API_KEY do .env, se existir.
 """
 import base64
 import json
@@ -9,7 +9,18 @@ import json
 import requests
 from django.conf import settings
 
-GROQ_URL = "https://api.groq.com/openai/v1/chat/completions"
+from apps.finances.models import IntegrationSettings
+
+PROVIDERS = {
+    "groq": {
+        "base_url": "https://api.groq.com/openai/v1/chat/completions",
+        "model": "meta-llama/llama-4-scout-17b-16e-instruct",
+    },
+    "opencode-go": {
+        "base_url": "https://opencode.ai/inference/go/openai/v1/chat/completions",
+        "model": "hy4-flash",
+    },
+}
 
 PROMPT = """Você é um extrator de dados de boletos bancários brasileiros.
 Analise a imagem e responda SOMENTE com um objeto JSON válido, sem nenhum texto extra:
@@ -22,13 +33,45 @@ Analise a imagem e responda SOMENTE com um objeto JSON válido, sem nenhum texto
 Se um campo não estiver legível, use null."""
 
 
+def current_config() -> dict | None:
+    """Configuração ativa do provedor (banco primeiro, .env como fallback)."""
+    integration = IntegrationSettings.get_solo()
+    if integration.api_key:
+        defaults = PROVIDERS.get(integration.provider, PROVIDERS["groq"])
+        return {
+            "provider": integration.provider,
+            "api_key": integration.api_key,
+            "base_url": integration.base_url or defaults["base_url"],
+            "model": integration.model or defaults["model"],
+            "session_id": str(integration.session_id),
+        }
+    if settings.GROQ_API_KEY:
+        return {
+            "provider": "groq",
+            "api_key": settings.GROQ_API_KEY,
+            "base_url": PROVIDERS["groq"]["base_url"],
+            "model": settings.GROQ_MODEL,
+            "session_id": "",
+        }
+    return None
+
+
+def build_headers(config: dict) -> dict:
+    """Headers da chamada: Authorization + sessão da Go quando couber."""
+    headers = {"Authorization": f"Bearer {config['api_key']}"}
+    if config.get("provider") == "opencode-go" and config.get("session_id"):
+        headers["X-Opencode-Session"] = config["session_id"]
+    return headers
+
+
 def extract_boleto_data(image_bytes: bytes, mime_type: str) -> dict:
-    if not settings.GROQ_API_KEY:
-        raise RuntimeError("GROQ_API_KEY não configurada no ambiente.")
+    config = current_config()
+    if not config:
+        raise RuntimeError("Nenhum provedor de OCR configurado. Cadastre a chave na aba Integração.")
 
     image_b64 = base64.b64encode(image_bytes).decode("ascii")
     payload = {
-        "model": settings.GROQ_MODEL,
+        "model": config["model"],
         "response_format": {"type": "json_object"},
         "messages": [
             {
@@ -44,9 +87,9 @@ def extract_boleto_data(image_bytes: bytes, mime_type: str) -> dict:
         ],
     }
     response = requests.post(
-        GROQ_URL,
+        config["base_url"],
         json=payload,
-        headers={"Authorization": f"Bearer {settings.GROQ_API_KEY}"},
+        headers=build_headers(config),
         timeout=60,
     )
     response.raise_for_status()

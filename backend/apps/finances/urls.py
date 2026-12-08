@@ -3,6 +3,7 @@ from django.urls import path
 from rest_framework.routers import DefaultRouter
 
 from apps.finances.bank import bank_accounts, bank_status, bank_transactions
+from apps.finances.integrations import llm_settings, llm_test
 from apps.finances.views import (
     BillViewSet,
     IncomeViewSet,
@@ -25,4 +26,7 @@ urlpatterns = router.urls + [
     path("bank/status/", bank_status, name="bank-status"),
     path("bank/accounts/", bank_accounts, name="bank-accounts"),
     path("bank/transactions/", bank_transactions, name="bank-transactions"),
+    # Configuração do provedor de OCR
+    path("integrations/llm/", llm_settings, name="llm-settings"),
+    path("integrations/llm/test/", llm_test, name="llm-test"),
 ]

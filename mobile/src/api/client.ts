@@ -129,6 +129,25 @@ export interface BankStatus {
 }
 
 // ---------------------------------------------------------------------------
+// Integração do provedor de OCR (Groq / OpenCode Go)
+// ---------------------------------------------------------------------------
+
+export interface LlmSettings {
+  provider: 'groq' | 'opencode-go' | string;
+  model: string;
+  base_url: string;
+  has_key: boolean;
+  key_last4: string;
+  updated_at: string;
+}
+
+export interface LlmTestResult {
+  ok: boolean;
+  detail: string;
+  models?: string[];
+}
+
+// ---------------------------------------------------------------------------
 // Resumo do mês (/month-summary/)
 // ---------------------------------------------------------------------------
 
